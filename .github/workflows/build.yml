@@ -10,11 +10,17 @@ jobs:
       - name: Checkout Files
         uses: actions/checkout@v4
 
+      - name: Install Zstd & Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd wget tar
+
       - name: Download OpenWrt 24.10 ImageBuilder
         run: |
-          HOST="archive.openwrt.org"
-          FILE="openwrt-imagebuilder-24.10.0-ath79-generic.Linux-x86_64.tar.xz"
-          wget "https://${HOST}/releases/24.10.0/targets/ath79/generic/${FILE}"
+          BASE_URL="https://openwrt.org"
+          FILE=$(curl -s "$BASE_URL" | grep -oE 'openwrt-imagebuilder-24\.10\.0-ath79-generic\.Linux-x86_64\.tar\.[a-z]+' | head -n 1)
+          echo "Downloading: $FILE"
+          wget "${BASE_URL}${FILE}"
           tar -xf "${FILE}"
 
       - name: Inject Ashhab21 Panel & Defaults
