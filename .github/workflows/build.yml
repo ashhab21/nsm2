@@ -1,0 +1,36 @@
+name: Build Ashhab21 M2 XW Firmware
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Files
+        uses: actions/checkout@v4
+
+      - name: Download OpenWrt 24.10 ImageBuilder
+        run: |
+          HOST="archive.openwrt.org"
+          FILE="openwrt-imagebuilder-24.10.0-ath79-generic.Linux-x86_64.tar.xz"
+          wget "https://${HOST}/releases/24.10.0/targets/ath79/generic/${FILE}"
+          tar -xf "${FILE}"
+
+      - name: Inject Ashhab21 Panel & Defaults
+        run: |
+          DIR=$(find . -maxdepth 1 -type d -name "openwrt-imagebuilder*" | head -n 1)
+          mkdir -p "${DIR}/files"
+          tar -xzf ashhab21-m2-files.tar.gz -C "${DIR}/files"
+
+      - name: Build M2 XW Firmware
+        run: |
+          DIR=$(find . -maxdepth 1 -type d -name "openwrt-imagebuilder*" | head -n 1)
+          cd "${DIR}"
+          make image PROFILE="ubnt_nanostation-m-xw" PACKAGES="luci" FILES="files"
+
+      - name: Upload Final Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ashhab21-NanoStation-M2-XW-Final
+          path: openwrt-imagebuilder*/bin/targets/ath79/generic/*sysupgrade.bin
